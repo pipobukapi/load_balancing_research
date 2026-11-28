@@ -1,0 +1,46 @@
+# Go build artifacts
+/bin/
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.prof
+coverage.out
+
+# Python environments and cache
+/.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Generated experiment results
+/results/raw/*
+!/results/raw/.gitkeep
+/results/processed/*
+!/results/processed/.gitkeep
+/results/figures/*
+!/results/figures/.gitkeep
+/results/summary/*
+!/results/summary/.gitkeep
+
+# Local settings and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
