@@ -1,3 +1,3 @@
 module load-balancing-research
 
-go 1.23.0
+go 1.27.5
