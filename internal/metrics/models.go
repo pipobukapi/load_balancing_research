@@ -58,6 +58,7 @@ type ServerSnapshot struct {
 	QueueLength    int64     `json:"queue_length"`
 	CompletedTotal int64     `json:"completed_total"`
 	RejectedTotal  int64     `json:"rejected_total"`
+	CanceledTotal  int64     `json:"canceled_total"`
 	ServiceTimeMS  float64   `json:"service_time_ms"`
 }
 
