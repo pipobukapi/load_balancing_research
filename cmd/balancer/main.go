@@ -28,7 +28,7 @@ func main() {
 
 func run() error {
 	path := flag.String("config", "configs/baseline.json", "path to experiment configuration")
-	name := flag.String("algorithm", "first_backend", "temporary selector: first_backend")
+	name := flag.String("algorithm", "round_robin", "selector: round_robin, least_connections, power_of_two_choices, first_backend")
 	flag.Parse()
 
 	cfg, err := config.LoadFile(*path)
@@ -36,11 +36,10 @@ func run() error {
 		return err
 	}
 
-	// Research algorithms will be registered at the next development stage.
-	if *name != "first_backend" {
-		return fmt.Errorf("algorithm %q is not implemented yet; use first_backend", *name)
+	selector, err := algorithm.New(*name, cfg.Seed)
+	if err != nil {
+		return err
 	}
-	var selector algorithm.Selector = algorithm.First{}
 
 	service, err := balancer.New(cfg.Backends, selector, time.Duration(cfg.Load.TimeoutMS)*time.Millisecond)
 	if err != nil {
