@@ -8,7 +8,7 @@
   "repetitions": 1,
   "seed": 42,
   "balancer": {
-    "port": 8080
+    "port": 18080
   },
   "backends": [
     {

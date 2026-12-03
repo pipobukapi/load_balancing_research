@@ -22,6 +22,7 @@ const (
 	ErrorTimeout          ErrorType = "timeout"
 	ErrorQueueFull        ErrorType = "queue_full"
 	ErrorTransport        ErrorType = "transport"
+	ErrorNoBackend        ErrorType = "no_backend"
 	ErrorHTTP             ErrorType = "http_error"
 	ErrorInvalidResponse  ErrorType = "invalid_response"
 	ErrorCanceled         ErrorType = "canceled"
@@ -94,4 +95,20 @@ type RunMetadata struct {
 	Error        string           `json:"error,omitempty"`
 	Config       config.Config    `json:"config"`
 	Environment  Environment      `json:"environment"`
+}
+
+// BalancerSnapshot captures routing counters for all backends at one moment.
+type BalancerSnapshot struct {
+	Timestamp time.Time                 `json:"timestamp"`
+	Algorithm string                    `json:"algorithm"`
+	Backends  []BalancerBackendSnapshot `json:"backends"`
+}
+
+// BalancerBackendSnapshot counts assignments and terminated proxy requests,
+// including failed or canceled requests. It does not count successful work.
+type BalancerBackendSnapshot struct {
+	BackendID     string `json:"backend_id"`
+	InFlight      int64  `json:"in_flight"`
+	AssignedTotal int64  `json:"assigned_total"`
+	FinishedTotal int64  `json:"finished_total"`
 }
