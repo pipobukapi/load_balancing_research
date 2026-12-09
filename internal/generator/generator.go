@@ -26,6 +26,7 @@ type Options struct {
 	RunID     string
 	Seed      int64
 	URL       string
+	OnStart   func(time.Time)
 }
 
 // Run schedules arrivals independently of request completion and drains admitted requests.
@@ -48,6 +49,9 @@ func Run(ctx context.Context, opt Options, sink Sink) error {
 	emit := func(r metrics.RequestRecord) { mu.Lock(); defer mu.Unlock(); sink(r) }
 	defer wg.Wait()
 	start := time.Now()
+	if opt.OnStart != nil {
+		opt.OnStart(start)
+	}
 	warm := time.Duration(l.WarmupSec) * time.Second
 	end := warm + time.Duration(l.DurationSec)*time.Second
 	arrivals := rand.New(rand.NewSource(opt.Seed))

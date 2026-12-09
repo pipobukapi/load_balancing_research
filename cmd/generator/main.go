@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/csv"
 	"encoding/json"
@@ -17,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"syscall"
 	"time"
@@ -243,7 +245,28 @@ func run() (ret error) {
 			}
 		}
 	}()
-	e = generator.Run(runCtx, generator.Options{Config: cfg, Algorithm: config.Algorithm(*a), RunID: *id, Seed: cfg.Seed, URL: base(cfg.Balancer.Port) + "/process"}, func(r metrics.RequestRecord) { records <- r })
+	eventCtx, stopEvents := context.WithCancel(runCtx)
+	defer stopEvents()
+	eventDone := make(chan error, 1)
+	started := false
+	onStart := func(start time.Time) {
+		started = true
+		go func() {
+			err := applySlowdowns(eventCtx, c, cfg, start)
+			if err != nil && eventCtx.Err() == nil {
+				cancel()
+			}
+			eventDone <- err
+		}()
+	}
+	e = generator.Run(runCtx, generator.Options{Config: cfg, Algorithm: config.Algorithm(*a), RunID: *id, Seed: cfg.Seed, URL: base(cfg.Balancer.Port) + "/process", OnStart: onStart}, func(r metrics.RequestRecord) { records <- r })
+	stopEvents()
+	if started {
+		ee := <-eventDone
+		if !errors.Is(ee, context.Canceled) {
+			e = errors.Join(e, ee)
+		}
+	}
 	close(records)
 	we := <-written
 	stopSample()
@@ -258,4 +281,43 @@ func run() (ret error) {
 		fmt.Fprintln(os.Stderr, "run finished:", dir)
 	}
 	return ret
+}
+
+func applySlowdowns(ctx context.Context, c *http.Client, cfg config.Config, start time.Time) error {
+	type event struct {
+		port   int
+		at     int
+		factor float64
+	}
+	var events []event
+	for _, b := range cfg.Backends {
+		for _, s := range b.Slowdowns {
+			events = append(events, event{b.Port, s.AtSec, s.Factor})
+		}
+	}
+	sort.SliceStable(events, func(i, j int) bool { return events[i].at < events[j].at })
+	for _, s := range events {
+		t := time.NewTimer(time.Until(start.Add(time.Duration(cfg.Load.WarmupSec+s.at) * time.Second)))
+		select {
+		case <-ctx.Done():
+			t.Stop()
+			return ctx.Err()
+		case <-t.C:
+		}
+		body, _ := json.Marshal(map[string]float64{"factor": s.factor})
+		req, e := http.NewRequestWithContext(ctx, "POST", base(s.port)+"/control/slowdown", bytes.NewReader(body))
+		if e != nil {
+			return e
+		}
+		req.Header.Set("Content-Type", "application/json")
+		r, e := c.Do(req)
+		if e != nil {
+			return e
+		}
+		r.Body.Close()
+		if r.StatusCode != 200 {
+			return fmt.Errorf("slowdown port %d: HTTP %d", s.port, r.StatusCode)
+		}
+	}
+	return nil
 }
