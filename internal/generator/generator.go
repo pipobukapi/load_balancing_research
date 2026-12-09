@@ -135,22 +135,20 @@ func send(ctx context.Context, client *http.Client, url string, r metrics.Reques
 	defer func() {
 		finished := time.Now()
 		out.FinishedAt = &finished
-		latency := float64(finished.Sub(started)) / float64(time.Millisecond)
+		latency := float64(finished.Sub(r.ScheduledAt)) / float64(time.Millisecond)
 		out.LatencyMS = &latency
 	}()
 	body, _ := json.Marshal(model.ProcessRequest{RequestID: r.RequestID, RequestType: r.RequestType})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
+		out.ErrorDetail = err.Error()
 		out.ErrorType = metrics.ErrorTransport
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		fmt.Println(err)
-		out.ErrorType = classify(ctx, err)
-	}
-	if err != nil {
+		out.ErrorDetail = err.Error()
 		out.ErrorType = classify(ctx, err)
 		return
 	}
@@ -159,6 +157,7 @@ func send(ctx context.Context, client *http.Client, url string, r metrics.Reques
 	out.BackendID = resp.Header.Get("X-Backend-ID")
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 65537))
 	if err != nil {
+		out.ErrorDetail = err.Error()
 		out.ErrorType = classify(ctx, err)
 		return
 	}

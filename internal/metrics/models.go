@@ -46,6 +46,7 @@ type RequestRecord struct {
 	ServiceTimeMS *float64          `json:"service_time_ms"`
 	StatusCode    *int              `json:"status_code"`
 	Success       bool              `json:"success"`
+	ErrorDetail   string            `json:"error_detail,omitempty"`
 	ErrorType     ErrorType         `json:"error_type"`
 	Phase         Phase             `json:"phase"`
 }
@@ -78,6 +79,7 @@ type Environment struct {
 	CPUModel     string `json:"cpu_model"`
 	LogicalCPUs  int    `json:"logical_cpus"`
 	MemoryBytes  uint64 `json:"memory_bytes"`
+	GitDirty     *bool  `json:"git_dirty,omitempty"`
 	GitCommit    string `json:"git_commit"`
 }
 
