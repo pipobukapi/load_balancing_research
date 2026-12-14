@@ -1,0 +1,67 @@
+{
+  "experiment_id": "calibration_dynamic",
+  "algorithms": [
+    "round_robin",
+    "least_connections",
+    "power_of_two_choices"
+  ],
+  "repetitions": 1,
+  "seed": 42,
+  "balancer": {
+    "port": 18080
+  },
+  "backends": [
+    {
+      "id": "backend-1",
+      "port": 8081,
+      "workers": 2,
+      "service_time_ms": 10,
+      "queue_capacity": 100
+    },
+    {
+      "id": "backend-2",
+      "port": 8082,
+      "workers": 2,
+      "service_time_ms": 20,
+      "queue_capacity": 100
+    },
+    {
+      "id": "backend-3",
+      "port": 8083,
+      "workers": 2,
+      "service_time_ms": 40,
+      "queue_capacity": 100,
+      "slowdowns": [
+        {
+          "at_sec": 4,
+          "factor": 3
+        },
+        {
+          "at_sec": 8,
+          "factor": 1
+        }
+      ]
+    }
+  ],
+  "load": {
+    "rate_rps": 20,
+    "warmup_sec": 2,
+    "duration_sec": 12,
+    "timeout_ms": 2000,
+    "max_in_flight": 2000,
+    "arrival_distribution": "fixed",
+    "service_distribution": "fixed",
+    "long_request_ratio": 0,
+    "long_request_multiplier": 5,
+    "rate_changes": [
+      {
+        "at_sec": 4,
+        "rate_rps": 40
+      },
+      {
+        "at_sec": 8,
+        "rate_rps": 20
+      }
+    ]
+  }
+}

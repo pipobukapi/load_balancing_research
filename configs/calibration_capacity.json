@@ -1,0 +1,32 @@
+{
+  "experiment_id": "calibration_capacity",
+  "algorithms": [
+    "round_robin"
+  ],
+  "repetitions": 1,
+  "seed": 42,
+  "balancer": {
+    "port": 18080
+  },
+  "backends": [
+    {
+      "id": "backend-1",
+      "port": 8081,
+      "workers": 2,
+      "service_time_ms": 10,
+      "queue_capacity": 100
+    }
+  ],
+  "load": {
+    "rate_rps": 150,
+    "warmup_sec": 2,
+    "duration_sec": 10,
+    "timeout_ms": 2000,
+    "max_in_flight": 2000,
+    "arrival_distribution": "fixed",
+    "service_distribution": "fixed",
+    "long_request_ratio": 0,
+    "long_request_multiplier": 5,
+    "rate_changes": []
+  }
+}
